@@ -15,15 +15,26 @@
   // Mobile nav
   const toggle = document.querySelector(".nav-toggle");
   if (toggle) {
+    const closeNav = () => {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    };
     toggle.addEventListener("click", () => {
       const open = document.body.classList.toggle("nav-open");
       toggle.setAttribute("aria-expanded", String(open));
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && document.body.classList.contains("nav-open")) {
-        document.body.classList.remove("nav-open");
-        toggle.setAttribute("aria-expanded", "false");
+        closeNav();
         toggle.focus();
+      }
+    });
+    document.querySelectorAll("#site-nav a").forEach((a) => {
+      a.addEventListener("click", closeNav);
+    });
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 900 && document.body.classList.contains("nav-open")) {
+        closeNav();
       }
     });
   }
