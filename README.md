@@ -57,13 +57,13 @@ No installation required. Either:
 
 ## Deployment
 
-The site works on any static host. For GitHub Pages:
+GitHub Pages is deployed through the workflow in `.github/workflows/pages.yml`.
 
-1. Go to **Settings → Pages** in this repository.
-2. Under **Build and deployment**, choose **Deploy from a branch**.
-3. Select the **main** branch and the **/ (root)** folder, then save.
+1. In **Settings → Secrets and variables → Actions → Variables**, create a repository variable named `GTM_CONTAINER_ID` and set it to the GTM container ID (for example, `GTM-ABC1234`). Leave the variable unset or empty to keep GTM disabled.
+2. In **Settings → Pages**, change **Build and deployment → Source** to **GitHub Actions**.
+3. Merge changes to `main` to trigger deployment, or run the **Deploy to GitHub Pages** workflow manually.
 
-The included `.nojekyll` file tells GitHub Pages to serve the files as-is.
+The workflow builds a deployment copy of the static site and injects the validated variable into the GTM bootstrap in `js/main.js`. The repository source remains blank and does not contain the live container ID. The GTM ID is public configuration, so use a repository Variable rather than a Secret.
 
 ## Editing
 
@@ -81,6 +81,6 @@ All content and photographs belong to Sheela Koppikar Vidya Mandir.
 
 The shared site script in `js/main.js` contains the optional GTM bootstrap and pushes school enquiry events to `window.dataLayer`. The GTM container ID is intentionally left blank in source; no container ID or GA4 Measurement ID is committed.
 
-To enable tracking, replace the empty `GTM_CONTAINER_ID` value near the top of `js/main.js` with the GTM container ID (format: `GTM-XXXXXXXX`). In GTM, configure a Google tag using the GA4 Measurement ID and an **All Pages** trigger, then publish the container.
+To enable tracking, set the repository Actions Variable `GTM_CONTAINER_ID` (format: `GTM-XXXXXXXX`). The Pages workflow injects it into the deployment artifact; it is not committed to the source. In GTM, configure a Google tag using the GA4 Measurement ID and an **All Pages** trigger, then publish the container.
 
 Custom data-layer events: `admission_page_view`, `admission_process_view`, `contact_page_view`, `phone_click`, `email_click`, `directions_click`, `admission_enquiry_click`, and `admission_cta_click`. Create matching GA4 Event tags in GTM using Custom Event triggers, then verify with Tag Assistant before publishing.
