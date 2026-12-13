@@ -1,4 +1,54 @@
 (() => {
+  // Set the GTM container ID here when it is ready; keep empty to disable GTM.
+  const GTM_CONTAINER_ID = "";
+
+  if (/^GTM-[A-Z0-9]+$/.test(GTM_CONTAINER_ID)) {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+    const firstScript = document.getElementsByTagName("script")[0];
+    const gtmScript = document.createElement("script");
+    gtmScript.async = true;
+    gtmScript.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(GTM_CONTAINER_ID);
+    firstScript.parentNode.insertBefore(gtmScript, firstScript);
+  }
+
+  // Push useful school enquiry interactions for GTM/GA4 event tags.
+  window.dataLayer = window.dataLayer || [];
+  const currentPath = window.location.pathname;
+  const enquiryPages = ["/", "/index.html", "/admissions.html", "/admission-process.html", "/contact.html"];
+
+  if (currentPath === "/admissions.html") window.dataLayer.push({ event: "admission_page_view", page_path: currentPath });
+  if (currentPath === "/admission-process.html") window.dataLayer.push({ event: "admission_process_view", page_path: currentPath });
+  if (currentPath === "/contact.html") window.dataLayer.push({ event: "contact_page_view", page_path: currentPath });
+
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    let method = "";
+    if (href.startsWith("tel:")) method = "phone";
+    else if (href.startsWith("mailto:")) method = "email";
+    else if (href.includes("maps.app.goo.gl") || href.includes("google.com/maps")) method = "directions";
+
+    if (method) {
+      window.dataLayer.push({ event: method + "_click", enquiry_method: method, page_path: currentPath });
+      if (enquiryPages.includes(currentPath) && method !== "directions") {
+        window.dataLayer.push({ event: "admission_enquiry_click", enquiry_method: method, page_path: currentPath });
+      }
+    }
+
+    try {
+      const destination = new URL(href, window.location.href);
+      if (destination.origin === window.location.origin &&
+          ["/admissions.html", "/admission-process.html"].includes(destination.pathname)) {
+        window.dataLayer.push({ event: "admission_cta_click", destination_page: destination.pathname, page_path: currentPath });
+      }
+    } catch (_) {
+      // Ignore invalid URL values.
+    }
+  });
+
+
   const root = document.documentElement;
   root.classList.add("js");
 
