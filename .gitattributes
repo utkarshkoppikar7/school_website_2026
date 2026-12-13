@@ -1,0 +1,15 @@
+# Normalize text files to LF so the repo behaves the same on every OS.
+* text=auto eol=lf
+
+# Images and fonts are binary; never diff or convert them.
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
