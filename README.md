@@ -76,3 +76,11 @@ The included `.nojekyll` file tells GitHub Pages to serve the files as-is.
 ## License
 
 All content and photographs belong to Sheela Koppikar Vidya Mandir.
+
+## Analytics setup (Google Tag Manager and GA4)
+
+The shared site script in `js/main.js` contains the optional GTM bootstrap and pushes school enquiry events to `window.dataLayer`. The GTM container ID is intentionally left blank in source; no container ID or GA4 Measurement ID is committed.
+
+To enable tracking, replace the empty `GTM_CONTAINER_ID` value near the top of `js/main.js` with the GTM container ID (format: `GTM-XXXXXXXX`). In GTM, configure a Google tag using the GA4 Measurement ID and an **All Pages** trigger, then publish the container.
+
+Custom data-layer events: `admission_page_view`, `admission_process_view`, `contact_page_view`, `phone_click`, `email_click`, `directions_click`, `admission_enquiry_click`, and `admission_cta_click`. Create matching GA4 Event tags in GTM using Custom Event triggers, then verify with Tag Assistant before publishing.
