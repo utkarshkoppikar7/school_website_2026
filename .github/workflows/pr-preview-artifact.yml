@@ -1,0 +1,77 @@
+name: Build PR Preview (Artifact Only)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Build static site and inject GTM configuration
+        env:
+          GTM_CONTAINER_ID: ${{ vars.GTM_CONTAINER_ID }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import shutil
+          from pathlib import Path
+
+          source = Path(".")
+          output = Path("_site")
+          shutil.copytree(
+              source,
+              output,
+              ignore=shutil.ignore_patterns(".git", ".github", "_site"),
+          )
+
+          container_id = os.environ.get("GTM_CONTAINER_ID", "").strip()
+          if container_id and not re.fullmatch(r"GTM-[A-Z0-9]+", container_id):
+              raise SystemExit("GTM_CONTAINER_ID must match GTM- followed by letters or digits.")
+
+          script = output / "js" / "main.js"
+          contents = script.read_text(encoding="utf-8")
+          placeholder = 'const GTM_CONTAINER_ID = "";'
+          if contents.count(placeholder) != 1:
+              raise SystemExit("Expected exactly one blank GTM container ID placeholder in js/main.js.")
+
+          replacement = f'const GTM_CONTAINER_ID = "{container_id}";'
+          script.write_text(contents.replace(placeholder, replacement, 1), encoding="utf-8")
+          PY
+
+      - name: Upload preview website
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-preview-${{ github.event.pull_request.number }}
+          path: _site/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Add preview instructions to workflow summary
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          {
+            echo "## PR preview build ready"
+            echo
+            echo "- Pull request: #${PR_NUMBER}"
+            echo "- Commit: ${PR_HEAD_SHA}"
+            echo "- Artifact: pr-preview-${PR_NUMBER}"
+            echo
+            echo "Download the artifact from this workflow run, extract it, and open index.html in a browser."
+            echo "This workflow only uploads an artifact. It does not publish to GitHub Pages or modify production."
+          } >> "$GITHUB_STEP_SUMMARY"
