@@ -77,7 +77,7 @@ jobs:
               marker,
               "## Live PR preview",
               "",
-              `[Open preview #${context.issue.number}](${process.env.PREVIEW_URL})`,
+              `[Open preview #${context.issue.number}](${process.env.PREVIEW_URL.startsWith("http") ? process.env.PREVIEW_URL : `https://${process.env.PREVIEW_URL}`})`,
               "",
               "This preview is hosted separately from the production website and is refreshed when the PR changes.",
               "It is removed when the PR is closed."
