@@ -3,12 +3,18 @@ name: Build PR Preview (Artifact Only)
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pull_request_number:
+        description: Pull request number to build
+        required: true
+        type: number
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-preview-${{ github.event.pull_request.number }}
+  group: pr-preview-${{ github.event.pull_request.number || inputs.pull_request_number }}
   cancel-in-progress: true
 
 jobs:
@@ -18,7 +24,7 @@ jobs:
       - name: Check out pull request
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || format('refs/pull/{0}/head', inputs.pull_request_number) }}
 
       - name: Build static site and inject GTM configuration
         env:
@@ -55,15 +61,15 @@ jobs:
       - name: Upload preview website
         uses: actions/upload-artifact@v4
         with:
-          name: pr-preview-${{ github.event.pull_request.number }}
+          name: pr-preview-${{ github.event.pull_request.number || inputs.pull_request_number }}
           path: _site/
           if-no-files-found: error
           retention-days: 14
 
       - name: Add preview instructions to workflow summary
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pull_request_number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           {
             echo "## PR preview build ready"
