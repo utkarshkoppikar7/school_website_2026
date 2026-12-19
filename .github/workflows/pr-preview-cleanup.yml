@@ -1,0 +1,55 @@
+name: Clean up PR Preview
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-preview-cleanup-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  cleanup-preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check whether the preview branch exists
+        id: branch
+        env:
+          GH_TOKEN: ${{ secrets.PREVIEW_REPO_TOKEN }}
+        run: |
+          if gh api repos/utkarshkoppikar7/skvmdharwad-previews/branches/gh-pages >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out preview hosting branch
+        if: steps.branch.outputs.exists == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: utkarshkoppikar7/skvmdharwad-previews
+          ref: gh-pages
+          token: ${{ secrets.PREVIEW_REPO_TOKEN }}
+          path: preview-host
+
+      - name: Remove the closed PR preview
+        if: steps.branch.outputs.exists == 'true'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -e
+          cd preview-host
+          rm -rf "previews/pr-${PR_NUMBER}"
+          if git diff --quiet; then
+            echo "No preview files remained for PR #${PR_NUMBER}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Remove preview for PR #${PR_NUMBER}"
+          git push
